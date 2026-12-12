@@ -6,6 +6,8 @@ package vulnetix.rules.ruff_ble001
 
 import rego.v1
 
+import data.vulnetix.ruff.helpers
+
 metadata := {
 	"id": "RUFF-BLE001",
 	"name": "blind except",
@@ -31,19 +33,41 @@ metadata := {
 _is_py(path) if endswith(path, ".py")
 _is_py(path) if endswith(path, ".pyw")
 
+# `except Exception` or `except BaseException`, unless the handler re-raises
+# or logs the exception (`.exception(...)` or `exc_info=`), which ruff
+# allows. The handler body is the lines indented deeper than the except.
 findings contains finding if {
-	some path in object.keys(input.file_contents)
+	some path, content in input.file_contents
 	_is_py(path)
-	lines := split(input.file_contents[path], "\n")
+	regex.match(`(?m)^\s*except\s*\(?\s*(BaseException|Exception)\s*(\)|,|:|as\b)`, content)
+	lines := split(content, "\n")
+	masked := helpers.string_lines(lines)
 	some i, line in lines
-	regex.match(`except\s+BaseException\b`, line)
+	regex.match(`^\s*except\s*\(?\s*(BaseException|Exception)\s*(\)|,|:|as\b)`, line)
+	not i in masked
+	regex.match(`^\s*except\s*\(?\s*(BaseException|Exception)\s*(\)|,|:|as\b)`, helpers.code(line))
+	n := helpers.indent_width(line)
+	ends := [k |
+		some k in numbers.range(i + 1, min([i + 300, count(lines) - 1]))
+		k > i
+		not k in masked
+		helpers.is_code_line(lines[k])
+		helpers.indent_width(lines[k]) <= n
+	]
+	body := array.slice(lines, i, min(array.concat(ends, [count(lines)])))
+	not _handled(body)
 	finding := {
 		"rule_id": metadata.id,
-		"message": "Catching BaseException is too broad",
+		"message": "Do not catch blind exception: `Exception`",
 		"artifact_uri": path,
 		"severity": metadata.severity,
 		"level": metadata.level,
 		"start_line": i + 1,
 		"snippet": line,
 	}
+}
+
+_handled(body) if {
+	some l in body
+	regex.match(`(^|:)\s*raise\b|\.exception\s*\(|\bexc_info\s*=`, helpers.code(l))
 }

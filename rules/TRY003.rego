@@ -6,6 +6,8 @@ package vulnetix.rules.ruff_try003
 
 import rego.v1
 
+import data.vulnetix.ruff.helpers
+
 metadata := {
 	"id": "RUFF-TRY003",
 	"name": "raise vanilla args",
@@ -31,12 +33,18 @@ metadata := {
 _is_py(path) if endswith(path, ".py")
 _is_py(path) if endswith(path, ".pyw")
 
+# Comment lines and lines inside triple-quoted strings are skipped.
+
 findings contains finding if {
-	some path in object.keys(input.file_contents)
+	some path, content in input.file_contents
 	_is_py(path)
-	lines := split(input.file_contents[path], "\n")
+	regex.match(`(?m)\braise\s+[\w.]+\s*\(\s*[fFrRuU]{0,2}("[^"\n]*\s[^"\n]*"|'[^'\n]*\s[^'\n]*')\s*[,)]`, content)
+	lines := split(content, "\n")
+	masked := helpers.string_lines(lines)
 	some i, line in lines
-	regex.match(`raise\s+\w+\s*\(\s*[f"\']`, line)
+	regex.match(`\braise\s+[\w.]+\s*\(\s*[fFrRuU]{0,2}("[^"\n]*\s[^"\n]*"|'[^'\n]*\s[^'\n]*')\s*[,)]`, line)
+	not i in masked
+	helpers.not_comment(line)
 	finding := {
 		"rule_id": metadata.id,
 		"message": "Avoid specifying long messages outside the exception class",

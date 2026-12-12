@@ -6,6 +6,8 @@ package vulnetix.rules.ruff_s507
 
 import rego.v1
 
+import data.vulnetix.ruff.helpers
+
 metadata := {
 	"id": "RUFF-S507",
 	"name": "ssh no host key verification",
@@ -31,12 +33,19 @@ metadata := {
 _is_py(path) if endswith(path, ".py")
 _is_py(path) if endswith(path, ".pyw")
 
+# The pattern is matched against code only: string contents are emptied,
+# comments dropped, and lines inside triple-quoted strings skipped.
+
 findings contains finding if {
-	some path in object.keys(input.file_contents)
+	some path, content in input.file_contents
 	_is_py(path)
-	lines := split(input.file_contents[path], "\n")
+	regex.match(`(?m)\bset_missing_host_key_policy\s*\(\s*(paramiko\.)?(client\.)?(AutoAddPolicy|WarningPolicy)\b`, content)
+	lines := split(content, "\n")
+	masked := helpers.string_lines(lines)
 	some i, line in lines
-	regex.match(`RejectPolicy|AutoAddPolicy`, line)
+	regex.match(`\bset_missing_host_key_policy\s*\(\s*(paramiko\.)?(client\.)?(AutoAddPolicy|WarningPolicy)\b`, line)
+	not i in masked
+	regex.match(`\bset_missing_host_key_policy\s*\(\s*(paramiko\.)?(client\.)?(AutoAddPolicy|WarningPolicy)\b`, helpers.code(line))
 	finding := {
 		"rule_id": metadata.id,
 		"message": "Paramiko auto-trust or reject host key policy",

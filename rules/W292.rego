@@ -31,19 +31,22 @@ metadata := {
 _is_py(path) if endswith(path, ".py")
 _is_py(path) if endswith(path, ".pyw")
 
+# One finding per file, on its last line, when the file does not end in a
+# newline. An empty file is fine.
 findings contains finding if {
 	some path in object.keys(input.file_contents)
 	_is_py(path)
-	lines := split(input.file_contents[path], "\n")
-	some i, line in lines
-	regex.match(`[^\n]$`, line)
+	content := input.file_contents[path]
+	content != ""
+	not endswith(content, "\n")
+	lines := split(content, "\n")
 	finding := {
 		"rule_id": metadata.id,
 		"message": "No newline at end of file",
 		"artifact_uri": path,
 		"severity": metadata.severity,
 		"level": metadata.level,
-		"start_line": i + 1,
-		"snippet": line,
+		"start_line": count(lines),
+		"snippet": lines[count(lines) - 1],
 	}
 }

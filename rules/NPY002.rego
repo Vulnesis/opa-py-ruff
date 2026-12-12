@@ -6,6 +6,8 @@ package vulnetix.rules.ruff_npy002
 
 import rego.v1
 
+import data.vulnetix.ruff.helpers
+
 metadata := {
 	"id": "RUFF-NPY002",
 	"name": "numpy legacy random",
@@ -31,12 +33,19 @@ metadata := {
 _is_py(path) if endswith(path, ".py")
 _is_py(path) if endswith(path, ".pyw")
 
+# The pattern is matched against code only: string contents are emptied,
+# comments dropped, and lines inside triple-quoted strings skipped.
+
 findings contains finding if {
-	some path in object.keys(input.file_contents)
+	some path, content in input.file_contents
 	_is_py(path)
-	lines := split(input.file_contents[path], "\n")
+	regex.match(`(?m)\bnp\.random\.(rand|randn|randint|random|random_sample|ranf|sample|choice|bytes|shuffle|permutation|seed|uniform|normal|beta|binomial|poisson|exponential|gamma|standard_normal|random_integers)\s*\(`, content)
+	lines := split(content, "\n")
+	masked := helpers.string_lines(lines)
 	some i, line in lines
-	regex.match(`\bnp\.random\.\w+\s*\(`, line)
+	regex.match(`\bnp\.random\.(rand|randn|randint|random|random_sample|ranf|sample|choice|bytes|shuffle|permutation|seed|uniform|normal|beta|binomial|poisson|exponential|gamma|standard_normal|random_integers)\s*\(`, line)
+	not i in masked
+	regex.match(`\bnp\.random\.(rand|randn|randint|random|random_sample|ranf|sample|choice|bytes|shuffle|permutation|seed|uniform|normal|beta|binomial|poisson|exponential|gamma|standard_normal|random_integers)\s*\(`, helpers.code(line))
 	finding := {
 		"rule_id": metadata.id,
 		"message": "Replace legacy np.random call with rng",

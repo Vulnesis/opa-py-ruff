@@ -6,6 +6,8 @@ package vulnetix.rules.ruff_furb105
 
 import rego.v1
 
+import data.vulnetix.ruff.helpers
+
 metadata := {
 	"id": "RUFF-FURB105",
 	"name": "print empty string",
@@ -31,12 +33,18 @@ metadata := {
 _is_py(path) if endswith(path, ".py")
 _is_py(path) if endswith(path, ".pyw")
 
+# Comment lines and lines inside triple-quoted strings are skipped.
+
 findings contains finding if {
-	some path in object.keys(input.file_contents)
+	some path, content in input.file_contents
 	_is_py(path)
-	lines := split(input.file_contents[path], "\n")
+	regex.match(`(?m)(^|[^\w.])print\s*\(\s*(""|'')\s*\)`, content)
+	lines := split(content, "\n")
+	masked := helpers.string_lines(lines)
 	some i, line in lines
-	regex.match(`"\s*\.join\s*\(\s*\[`, line)
+	regex.match(`(^|[^\w.])print\s*\(\s*(""|'')\s*\)`, line)
+	not i in masked
+	helpers.not_comment(line)
 	finding := {
 		"rule_id": metadata.id,
 		"message": "Unnecessary list in str.join()",

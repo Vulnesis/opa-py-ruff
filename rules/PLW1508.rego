@@ -6,6 +6,8 @@ package vulnetix.rules.ruff_plw1508
 
 import rego.v1
 
+import data.vulnetix.ruff.helpers
+
 metadata := {
 	"id": "RUFF-PLW1508",
 	"name": "invalid envvar default",
@@ -31,12 +33,19 @@ metadata := {
 _is_py(path) if endswith(path, ".py")
 _is_py(path) if endswith(path, ".pyw")
 
+# The pattern is matched against code only: string contents are emptied,
+# comments dropped, and lines inside triple-quoted strings skipped.
+
 findings contains finding if {
-	some path in object.keys(input.file_contents)
+	some path, content in input.file_contents
 	_is_py(path)
-	lines := split(input.file_contents[path], "\n")
+	regex.match(`(?m)\bos\.getenv\s*\([^,()]+,\s*-?\d+(\.\d+)?\s*\)`, content)
+	lines := split(content, "\n")
+	masked := helpers.string_lines(lines)
 	some i, line in lines
-	regex.match(`os\.getenv\s*\(\s*\w+\s*,\s*\d+\b`, line)
+	regex.match(`\bos\.getenv\s*\([^,()]+,\s*-?\d+(\.\d+)?\s*\)`, line)
+	not i in masked
+	regex.match(`\bos\.getenv\s*\([^,()]+,\s*-?\d+(\.\d+)?\s*\)`, helpers.code(line))
 	finding := {
 		"rule_id": metadata.id,
 		"message": "os.getenv() with non-None default of wrong type",

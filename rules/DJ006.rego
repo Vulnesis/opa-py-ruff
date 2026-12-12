@@ -28,22 +28,9 @@ metadata := {
 	"ruff_fix": "None",
 }
 
-_is_py(path) if endswith(path, ".py")
-_is_py(path) if endswith(path, ".pyw")
-
-findings contains finding if {
-	some path in object.keys(input.file_contents)
-	_is_py(path)
-	lines := split(input.file_contents[path], "\n")
-	some i, line in lines
-	regex.match(`exclude\s*=\s*__all__\b`, line)
-	finding := {
-		"rule_id": metadata.id,
-		"message": "Do not use exclude with ModelForm",
-		"artifact_uri": path,
-		"severity": metadata.severity,
-		"level": metadata.level,
-		"start_line": i + 1,
-		"snippet": line,
-	}
-}
+# RETIRED: a line pattern cannot implement this rule without reporting
+# code that ruff does not flag.
+# Needs the structure of the enclosing block, loop, try statement or
+# function body.
+# Run ruff itself for this check.
+findings := set()

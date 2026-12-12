@@ -6,6 +6,8 @@ package vulnetix.rules.ruff_plc2401
 
 import rego.v1
 
+import data.vulnetix.ruff.helpers
+
 metadata := {
 	"id": "RUFF-PLC2401",
 	"name": "non ascii name",
@@ -31,12 +33,19 @@ metadata := {
 _is_py(path) if endswith(path, ".py")
 _is_py(path) if endswith(path, ".pyw")
 
+# The pattern is matched against code only: string contents are emptied,
+# comments dropped, and lines inside triple-quoted strings skipped.
+
 findings contains finding if {
-	some path in object.keys(input.file_contents)
+	some path, content in input.file_contents
 	_is_py(path)
-	lines := split(input.file_contents[path], "\n")
+	regex.match(`(?m)[^\x00-\x7F]`, content)
+	lines := split(content, "\n")
+	masked := helpers.string_lines(lines)
 	some i, line in lines
-	regex.match(`[àáâãäåæçèéêëìíîïðñòóôõöùúûüý]`, line)
+	regex.match(`[^\x00-\x7F]`, line)
+	not i in masked
+	regex.match(`^\s*(async\s+)?(def|class)\s+\w*[^\x00-\x7F]|^\s*\w*[^\x00-\x7F][\w]*\s*(:[^=]+)?=[^=]`, helpers.code(line))
 	finding := {
 		"rule_id": metadata.id,
 		"message": "Non-ASCII name",

@@ -6,6 +6,8 @@ package vulnetix.rules.ruff_s107
 
 import rego.v1
 
+import data.vulnetix.ruff.helpers
+
 metadata := {
 	"id": "RUFF-S107",
 	"name": "hardcoded password default",
@@ -31,12 +33,18 @@ metadata := {
 _is_py(path) if endswith(path, ".py")
 _is_py(path) if endswith(path, ".pyw")
 
+# Comment lines and lines inside triple-quoted strings are skipped.
+
 findings contains finding if {
-	some path in object.keys(input.file_contents)
+	some path, content in input.file_contents
 	_is_py(path)
-	lines := split(input.file_contents[path], "\n")
+	regex.match(`(?m)(?i)^\s*(async\s+)?def\s.*\b(\w*_)?(pas+wo?r?d|pass(phrase)?|pwd|token|secrete?)(_\w*)?\s*(:\s*[^=,)]+)?=\s*[rRbBuU]?("[^"\n]+"|'[^'\n]+')`, content)
+	lines := split(content, "\n")
+	masked := helpers.string_lines(lines)
 	some i, line in lines
-	regex.match(`(?i)def .+\(\s*(password|passwd|secret)\s*=\s*["\']`, line)
+	regex.match(`(?i)^\s*(async\s+)?def\s.*\b(\w*_)?(pas+wo?r?d|pass(phrase)?|pwd|token|secrete?)(_\w*)?\s*(:\s*[^=,)]+)?=\s*[rRbBuU]?("[^"\n]+"|'[^'\n]+')`, line)
+	not i in masked
+	helpers.not_comment(line)
 	finding := {
 		"rule_id": metadata.id,
 		"message": "Hardcoded password default",

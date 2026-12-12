@@ -32,11 +32,12 @@ _is_py(path) if endswith(path, ".py")
 _is_py(path) if endswith(path, ".pyw")
 
 findings contains finding if {
-	some path in object.keys(input.file_contents)
+	some path, content in input.file_contents
 	_is_py(path)
-	lines := split(input.file_contents[path], "\n")
+	regex.match(`(?m)[‪-‮⁦-⁩]`, content)
+	lines := split(content, "\n")
 	some i, line in lines
-	regex.match(`[​-‏‪-‮⁠-⁯]`, line)
+	regex.match(`[‪-‮⁦-⁩]`, line)
 	finding := {
 		"rule_id": metadata.id,
 		"message": "Contains control characters",

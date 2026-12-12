@@ -6,6 +6,8 @@ package vulnetix.rules.ruff_sim112
 
 import rego.v1
 
+import data.vulnetix.ruff.helpers
+
 metadata := {
 	"id": "RUFF-SIM112",
 	"name": "uncapitalized environment variables",
@@ -31,12 +33,18 @@ metadata := {
 _is_py(path) if endswith(path, ".py")
 _is_py(path) if endswith(path, ".pyw")
 
+# Comment lines and lines inside triple-quoted strings are skipped.
+
 findings contains finding if {
-	some path in object.keys(input.file_contents)
+	some path, content in input.file_contents
 	_is_py(path)
-	lines := split(input.file_contents[path], "\n")
+	regex.match(`(?m)\bos\.(environ\.get|getenv)\s*\(\s*["'][A-Za-z0-9_]*[a-z][A-Za-z0-9_]*["']|\bos\.environ\[\s*["'][A-Za-z0-9_]*[a-z][A-Za-z0-9_]*["']\s*\]`, content)
+	lines := split(content, "\n")
+	masked := helpers.string_lines(lines)
 	some i, line in lines
-	regex.match(`os\.environ\.get\s*\(\s*["\'][A-Z_]+["\']\s*\)`, line)
+	regex.match(`\bos\.(environ\.get|getenv)\s*\(\s*["'][A-Za-z0-9_]*[a-z][A-Za-z0-9_]*["']|\bos\.environ\[\s*["'][A-Za-z0-9_]*[a-z][A-Za-z0-9_]*["']\s*\]`, line)
+	not i in masked
+	helpers.not_comment(line)
 	finding := {
 		"rule_id": metadata.id,
 		"message": "Use UPPERCASE for env variables",

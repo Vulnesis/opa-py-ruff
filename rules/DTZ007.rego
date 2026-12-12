@@ -6,6 +6,8 @@ package vulnetix.rules.ruff_dtz007
 
 import rego.v1
 
+import data.vulnetix.ruff.helpers
+
 metadata := {
 	"id": "RUFF-DTZ007",
 	"name": "call datetime strptime without zone",
@@ -31,12 +33,21 @@ metadata := {
 _is_py(path) if endswith(path, ".py")
 _is_py(path) if endswith(path, ".pyw")
 
+# Comment lines and lines inside triple-quoted strings are skipped.
+
 findings contains finding if {
-	some path in object.keys(input.file_contents)
+	some path, content in input.file_contents
 	_is_py(path)
-	lines := split(input.file_contents[path], "\n")
+	regex.match(`(?m)\bdatetime\.strptime\s*\(`, content)
+	lines := split(content, "\n")
+	masked := helpers.string_lines(lines)
 	some i, line in lines
-	regex.match(`datetime\.datetime\.strptime\b`, line)
+	regex.match(`\bdatetime\.strptime\s*\(`, line)
+	not i in masked
+	helpers.not_comment(line)
+	not regex.match(`%z`, line)
+	not regex.match(`tzinfo`, line)
+	not regex.match(`astimezone`, line)
 	finding := {
 		"rule_id": metadata.id,
 		"message": "datetime.strptime() returns naive datetime",

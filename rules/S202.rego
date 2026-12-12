@@ -6,6 +6,8 @@ package vulnetix.rules.ruff_s202
 
 import rego.v1
 
+import data.vulnetix.ruff.helpers
+
 metadata := {
 	"id": "RUFF-S202",
 	"name": "tarfile unsafe members",
@@ -31,12 +33,21 @@ metadata := {
 _is_py(path) if endswith(path, ".py")
 _is_py(path) if endswith(path, ".pyw")
 
+# The pattern is matched against code only: string contents are emptied,
+# comments dropped, and lines inside triple-quoted strings skipped.
+
 findings contains finding if {
-	some path in object.keys(input.file_contents)
+	some path, content in input.file_contents
 	_is_py(path)
-	lines := split(input.file_contents[path], "\n")
+	regex.match(`\btarfile\b`, content)
+	regex.match(`(?m)\.extractall\s*\(([^()]|\([^()]*\))*\)`, content)
+	lines := split(content, "\n")
+	masked := helpers.string_lines(lines)
 	some i, line in lines
-	regex.match(`from\s+django\.conf\b`, line)
+	regex.match(`\.extractall\s*\(([^()]|\([^()]*\))*\)`, line)
+	not i in masked
+	regex.match(`\.extractall\s*\(([^()]|\([^()]*\))*\)`, helpers.code(line))
+	not regex.match(`\b(filter|members)\s*=`, line)
 	finding := {
 		"rule_id": metadata.id,
 		"message": "Django settings check",

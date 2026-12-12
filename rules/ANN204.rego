@@ -6,6 +6,8 @@ package vulnetix.rules.ruff_ann204
 
 import rego.v1
 
+import data.vulnetix.ruff.helpers
+
 metadata := {
 	"id": "RUFF-ANN204",
 	"name": "missing return type special method",
@@ -31,19 +33,29 @@ metadata := {
 _is_py(path) if endswith(path, ".py")
 _is_py(path) if endswith(path, ".pyw")
 
+# Signatures and their enclosing class come from helpers.defs, which reads
+# them from text. Where the scope matters only module-level functions and
+# methods directly in a module-level class are classified; other defs are
+# skipped rather than guessed.
+
 findings contains finding if {
-	some path in object.keys(input.file_contents)
+	some path, content in input.file_contents
 	_is_py(path)
-	lines := split(input.file_contents[path], "\n")
-	some i, line in lines
-	regex.match(`def\s+__\w+__\s*\([^)]*\)\s*`, line)
+	regex.match(`(?m)^[ \t]*(async[ \t]+)?def[ \t]`, content)
+	lines := split(content, "\n")
+	some d in helpers.defs(path, lines)
+	not d.arrow
+	d.class != ""
+	not d.static
+	not d.classmethod
+	helpers.dunder(d.name)
 	finding := {
 		"rule_id": metadata.id,
-		"message": "Missing return type annotation for special method",
+		"message": sprintf("Missing return type annotation for special method `%s`", [d.name]),
 		"artifact_uri": path,
 		"severity": metadata.severity,
 		"level": metadata.level,
-		"start_line": i + 1,
-		"snippet": line,
+		"start_line": d.line + 1,
+		"snippet": d.text,
 	}
 }

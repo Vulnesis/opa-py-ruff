@@ -1,0 +1,1092 @@
+# Fixture cases for tests/run_cases.py. Each case gives sources the rule must
+# flag (bad) and must not flag (ok). `uv run tests/run_cases.py --ruff` also
+# checks every expectation against real ruff.
+
+[[case]]
+code = "CPY001"
+bad = ['''
+"""Module without a notice."""
+x = 1
+''']
+ok = ['''
+# Copyright 2024 Example Ltd
+x = 1
+''', '''
+# Copyright (C) 2019-2024 Example Ltd
+x = 1
+''']
+
+[[case]]
+code = "W292"
+bad = ['''x = 1''']
+ok = ['''
+x = 1
+''', '']
+
+[[case]]
+code = "W391"
+bad = ['''
+x = 1
+
+
+''']
+ok = ['''
+x = 1
+''']
+
+[[case]]
+code = "ANN001"
+bad = ['''
+def f(a, b: int) -> None:
+    pass
+''', '''
+def g(
+    a: int,
+    b,
+) -> None:
+    pass
+''', '''
+def h(self) -> None:
+    pass
+''']
+ok = ['''
+def f(a: int, *args: int, **kwargs: int) -> None:
+    pass
+
+
+class C:
+    def m(self, x: int) -> None:
+        pass
+
+    @classmethod
+    def c(cls, x: int) -> None:
+        pass
+
+
+TEMPLATE = """
+def generated(a, b):
+    pass
+"""
+''']
+
+[[case]]
+code = "ANN002"
+bad = ['''
+def f(*args) -> None:
+    pass
+''']
+ok = ['''
+def f(*args: int) -> None:
+    pass
+''']
+
+[[case]]
+code = "ANN003"
+bad = ['''
+def f(**kwargs) -> None:
+    pass
+''']
+ok = ['''
+def f(**kwargs: int) -> None:
+    pass
+''']
+
+[[case]]
+code = "ANN201"
+bad = ['''
+def public(x: int):
+    return x
+''', '''
+class C:
+    def method(self):
+        return 1
+''']
+ok = ['''
+def public(x: int) -> int:
+    return x
+
+
+def _private(x: int):
+    return x
+
+
+class _Hidden:
+    def method(self):
+        return 1
+
+
+def outer() -> None:
+    def inner():
+        return 1
+''', '''
+__all__ = ["exported"]
+
+
+def exported() -> int:
+    return 1
+
+
+def not_exported():
+    return 1
+''']
+
+[[case]]
+code = "ANN202"
+bad = ['''
+def _private(x: int):
+    return x
+''']
+ok = ['''
+def _private(x: int) -> int:
+    return x
+
+
+def public(x: int):
+    return x
+''']
+
+[[case]]
+code = "ANN204"
+bad = ['''
+class C:
+    def __init__(self):
+        self.x = 1
+''']
+ok = ['''
+class C:
+    def __init__(self) -> None:
+        self.x = 1
+''']
+
+[[case]]
+code = "ANN205"
+bad = ['''
+class C:
+    @staticmethod
+    def s(x: int):
+        return x
+''']
+ok = ['''
+class C:
+    @staticmethod
+    def s(x: int) -> int:
+        return x
+''']
+
+[[case]]
+code = "ANN206"
+bad = ['''
+class C:
+    @classmethod
+    def c(cls, x: int):
+        return x
+''']
+ok = ['''
+class C:
+    @classmethod
+    def c(cls, x: int) -> int:
+        return x
+''']
+
+[[case]]
+code = "FBT001"
+bad = ['''
+def f(flag: bool) -> None:
+    pass
+''']
+ok = ['''
+def f(*, flag: bool) -> None:
+    pass
+''']
+
+[[case]]
+code = "FBT002"
+bad = ['''
+def f(x, flag=True):
+    pass
+''']
+ok = ['''
+def f(x, *, flag=True):
+    pass
+
+
+def g(x, value=None):
+    pass
+''']
+
+[[case]]
+code = "N803"
+bad = ['''
+def f(BadName):
+    return BadName
+''']
+ok = ['''
+def f(good_name):
+    return good_name
+''']
+
+[[case]]
+code = "B018"
+bad = ['''
+x = 1
+x
+''', '''
+def f(obj):
+    obj.attr
+''']
+ok = ['''
+"""Module docstring."""
+
+
+def f():
+    """Function docstring."""
+    x = (
+        1
+    )
+    return x
+''', '''
+value = compute(
+    a,
+    b
+)
+''']
+
+[[case]]
+code = "F401"
+bad = ['''
+import os
+import sys
+
+print(sys.argv)
+''', '''
+from collections import OrderedDict, defaultdict
+
+d = defaultdict(list)
+''']
+ok = ['''
+import os
+from typing import TYPE_CHECKING
+
+if TYPE_CHECKING:
+    from pathlib import Path
+
+
+def f(p: "Path") -> str:
+    return os.sep
+''', '''
+from json import dumps
+
+__all__ = ["dumps"]
+''']
+
+[[case]]
+code = "PLC0414"
+bad = ['''
+import os as os
+
+print(os.sep)
+''']
+ok = ['''
+import os as operating_system
+
+print(operating_system.sep)
+''']
+
+[[case]]
+code = "PLR0402"
+bad = ['''
+import os.path as path
+
+print(path.sep)
+''']
+ok = ['''
+from os import path
+
+print(path.sep)
+''']
+
+[[case]]
+code = "PLW0127"
+bad = ['''
+x = 1
+x = x
+''']
+ok = ['''
+def f(name):
+    return dict(
+        name=name,
+    )
+''']
+
+[[case]]
+code = "N811"
+bad = ['''
+from os import O_RDONLY as rdonly
+''']
+ok = ['''
+from os import O_RDONLY as RDONLY
+''']
+
+[[case]]
+code = "N812"
+bad = ['''
+import numpy as Np
+''']
+ok = ['''
+import numpy as np
+''']
+
+[[case]]
+code = "N813"
+bad = ['''
+from collections import OrderedDict as ordered
+''']
+ok = ['''
+from collections import OrderedDict as Ordered
+''']
+
+[[case]]
+code = "N814"
+bad = ['''
+from collections import OrderedDict as ORDERED
+''']
+ok = ['''
+from collections import OrderedDict as OD
+''']
+
+[[case]]
+code = "N817"
+bad = ['''
+from collections import OrderedDict as OD
+''']
+ok = ['''
+from collections import OrderedDict as ORDERED
+''']
+
+[[case]]
+code = "PLR2004"
+bad = ['''
+def f(x):
+    return x > 10
+''']
+ok = ['''
+def f(x):
+    return x > 1 and x != "abc" and 2 * x < x + 1
+''']
+
+[[case]]
+code = "PLC0415"
+bad = ['''
+def f():
+    import json
+    return json
+''']
+ok = ['''
+import json
+
+try:
+    import ujson
+except ImportError:
+    ujson = None
+''']
+
+[[case]]
+code = "Q000"
+bad = ['''
+x = 'single'
+''']
+ok = ['''
+x = "double"
+y = 'contains "double" quotes'
+z = "it's"  # a 'comment'
+''']
+
+[[case]]
+code = "Q003"
+bad = ['''
+x = "say \"hi\""
+''']
+ok = ['''
+x = 'say "hi"'
+y = "it's \"both\""
+''']
+
+[[case]]
+code = "Q004"
+bad = ['''
+x = "it\'s"
+''']
+ok = ['''
+x = "it's"
+y = "ends in a backslash \\"
+''']
+
+[[case]]
+code = "E722"
+bad = ['''
+try:
+    pass
+except:
+    pass
+''']
+ok = ['''
+try:
+    pass
+except:
+    raise
+''']
+
+[[case]]
+code = "BLE001"
+bad = ['''
+try:
+    pass
+except Exception as e:
+    print(e)
+''']
+ok = ['''
+import logging
+
+try:
+    pass
+except Exception:
+    logging.exception("failed")
+
+try:
+    pass
+except Exception:
+    raise
+''']
+
+[[case]]
+code = "INP001"
+path = "loose/mod.py"
+bad = ['''
+x = 1
+''']
+ok = ['''
+#!/usr/bin/env python3
+x = 1
+''']
+
+[[case]]
+code = "T201"
+bad = ['''
+print("hello")
+''']
+ok = ['''
+def f(console):
+    """Example: print("hello")."""
+    console.print("hello")  # print("x")
+''']
+
+[[case]]
+code = "T100"
+bad = ['''
+breakpoint()
+''']
+ok = ['''
+class Tracer:
+    def breakpoint(self):
+        return None
+
+
+Tracer().breakpoint()
+''']
+
+[[case]]
+code = "S102"
+bad = ['''
+exec("x = 1")
+''']
+ok = ['''
+def run(cursor):
+    cursor.exec("select 1")
+''']
+
+[[case]]
+code = "S307"
+bad = ['''
+eval("1 + 1")
+''']
+ok = ['''
+def run(model):
+    model.eval()
+''']
+
+[[case]]
+code = "PTH123"
+bad = ['''
+with open("x.txt", encoding="utf-8") as f:
+    pass
+''']
+ok = ['''
+import gzip
+
+with gzip.open("x.gz") as f:
+    pass
+''']
+
+[[case]]
+code = "PLW1514"
+bad = ['''
+with open("x.txt") as f:
+    pass
+''']
+ok = ['''
+with open("x.txt", encoding="utf-8") as f:
+    pass
+
+with open("x.bin", "rb") as g:
+    pass
+''']
+
+[[case]]
+code = "SIM115"
+bad = ['''
+f = open("x.txt", encoding="utf-8")
+''']
+ok = ['''
+with open("x.txt", encoding="utf-8") as f:
+    pass
+''']
+
+[[case]]
+code = "E731"
+bad = ['''
+square = lambda x: x * x
+''']
+ok = ['''
+items = []
+items.sort(key=lambda x: x)
+''']
+
+[[case]]
+code = "EM101"
+bad = ['''
+raise ValueError("bad value")
+''']
+ok = ['''
+msg = "bad value"
+raise ValueError(msg)
+''']
+
+[[case]]
+code = "TRY003"
+bad = ['''
+raise ValueError("bad value given")
+''']
+ok = ['''
+raise ValueError("bad")
+''']
+
+[[case]]
+code = "S603"
+bad = ['''
+import subprocess
+
+def run(cmd):
+    subprocess.run(cmd, check=True)
+''']
+ok = ['''
+import subprocess
+
+subprocess.run(["git", "status"], check=True)
+''']
+
+[[case]]
+code = "S103"
+bad = ['''
+import os
+
+os.chmod("x", 0o777)
+''']
+ok = ['''
+import os
+
+os.chmod("x", 0o600)
+os.chmod("y", 0o644)
+''']
+
+[[case]]
+code = "S301"
+bad = ['''
+import pickle
+
+pickle.loads(b"")
+''']
+ok = ['''
+import pickle
+
+pickle.dumps(1)
+''']
+
+[[case]]
+code = "S506"
+bad = ['''
+import yaml
+
+yaml.load("a: 1")
+''']
+ok = ['''
+import yaml
+
+yaml.load("a: 1", Loader=yaml.SafeLoader)
+''']
+
+[[case]]
+code = "S105"
+bad = ['''
+password = "hunter22"
+''']
+ok = ['''
+password = get_password()
+''']
+
+[[case]]
+code = "S108"
+bad = ['''
+path = "/tmp/file.txt"
+''']
+ok = ['''
+path = "/var/data/file.txt"
+''']
+
+[[case]]
+code = "B002"
+bad = ['''
+n = 1
+m = ++n
+''']
+ok = ['''
+n = 1
+m = n + 1
+''']
+
+[[case]]
+code = "B003"
+bad = ['''
+import os
+
+os.environ = {}
+''']
+ok = ['''
+import os
+
+value = os.environ["HOME"]
+''']
+
+[[case]]
+code = "B006"
+bad = ['''
+def f(x=[]):
+    return x
+''']
+ok = ['''
+def f(x=(), y=None):
+    return x
+''']
+
+[[case]]
+code = "B009"
+bad = ['''
+def f(obj):
+    return getattr(obj, "name")
+''']
+ok = ['''
+def f(obj, name):
+    return getattr(obj, name)
+''']
+
+[[case]]
+code = "B013"
+bad = ['''
+try:
+    pass
+except (ValueError,):
+    pass
+''']
+ok = ['''
+try:
+    pass
+except (ValueError, TypeError):
+    pass
+''']
+
+[[case]]
+code = "B028"
+bad = ['''
+import warnings
+
+warnings.warn("deprecated")
+''']
+ok = ['''
+import warnings
+
+warnings.warn("deprecated", stacklevel=2)
+''']
+
+[[case]]
+code = "B035"
+bad = ['''
+d = {"key": x for x in range(3)}
+''']
+ok = ['''
+d = {x: x for x in range(3)}
+''']
+
+[[case]]
+code = "DTZ005"
+bad = ['''
+import datetime
+
+now = datetime.datetime.now()
+''']
+ok = ['''
+from django.utils import timezone
+
+now = timezone.now()
+''']
+
+[[case]]
+code = "E101"
+bad = ["if True:\n\t    x = 1\n"]
+ok = ["if True:\n    x = 1\n"]
+
+[[case]]
+code = "EXE003"
+bad = ['''
+#!/bin/bash
+x = 1
+''']
+ok = ['''
+#!/usr/bin/env python3
+x = 1
+''']
+
+[[case]]
+code = "FURB105"
+bad = ['''
+print("")
+''']
+ok = ['''
+print("x")
+''']
+
+[[case]]
+code = "FURB167"
+bad = ['''
+import re
+
+re.compile("a", re.I)
+''']
+ok = ['''
+import re
+
+re.compile("a", re.IGNORECASE)
+''']
+
+[[case]]
+code = "FURB171"
+bad = ['''
+def f(x):
+    return x in [1]
+''']
+ok = ['''
+def f(x):
+    for y in [1]:
+        print(y)
+''']
+
+[[case]]
+code = "G001"
+bad = ['''
+import logging
+
+logging.info("{}".format(1))
+''']
+ok = ['''
+import logging
+
+logging.info("%s", 1)
+''']
+
+[[case]]
+code = "G002"
+bad = ['''
+import logging
+
+logging.info("%s" % 1)
+''']
+ok = ['''
+import logging
+
+logging.info("%s", 1)
+''']
+
+[[case]]
+code = "ICN001"
+bad = ['''
+import numpy
+''']
+ok = ['''
+import numpy as np
+''']
+
+[[case]]
+code = "LOG001"
+bad = ['''
+import logging
+
+log = logging.Logger(__name__)
+''']
+ok = ['''
+import logging
+
+log = logging.getLogger(__name__)
+''']
+
+[[case]]
+code = "N816"
+bad = ['''
+mixedCase = 1
+''']
+ok = ['''
+lower_case = 1
+''']
+
+[[case]]
+code = "PGH003"
+bad = ['''
+x = 1  # type: ignore
+''']
+ok = ['''
+x = 1  # type: ignore[assignment]
+''']
+
+[[case]]
+code = "PGH004"
+bad = ['''
+x = 1  # noqa
+''']
+ok = ['''
+x = 1  # noqa: E501
+''']
+
+[[case]]
+code = "PIE804"
+bad = ['''
+dict(**{"a": 1})
+''']
+ok = ['''
+dict(**{"a-b": 1})
+''']
+
+[[case]]
+code = "PLC1901"
+bad = ['''
+def f(x):
+    return x == ""
+''']
+ok = ['''
+def f(x):
+    return x == '"'
+''']
+
+[[case]]
+code = "PLR1722"
+bad = ['''
+exit(0)
+''']
+ok = ['''
+import sys
+
+sys.exit(0)
+''']
+
+[[case]]
+code = "PLR6201"
+bad = ['''
+def f(x):
+    return x in [1, 2]
+''']
+ok = ['''
+def f(x):
+    return x in {1, 2}
+''']
+
+[[case]]
+code = "PLW0603"
+bad = ['''
+counter = 0
+
+
+def bump():
+    global counter
+    counter += 1
+''']
+ok = ['''
+counter = 0
+
+
+def read():
+    return counter
+''']
+
+[[case]]
+code = "PT006"
+bad = ['''
+import pytest
+
+
+@pytest.mark.parametrize("a,b", [(1, 2)])
+def test_x(a, b):
+    pass
+''']
+ok = ['''
+import pytest
+
+
+@pytest.mark.parametrize(("a", "b"), [(1, 2)])
+def test_x(a, b):
+    pass
+''']
+
+[[case]]
+code = "RUF010"
+bad = ['''
+x = 1
+s = f"{str(x)}"
+''']
+ok = ['''
+x = 1
+s = f"{x!s} {str(x).lower()}"
+''']
+
+[[case]]
+code = "RUF013"
+bad = ['''
+def f(x: int = None):
+    return x
+''']
+ok = ['''
+def f(x: int | None = None):
+    return x
+''']
+
+[[case]]
+code = "RUF015"
+bad = ['''
+def f(x):
+    return list(x)[0]
+''']
+ok = ['''
+def f(x):
+    return next(iter(x))
+''']
+
+[[case]]
+code = "SIM112"
+bad = ['''
+import os
+
+os.environ.get("home")
+''']
+ok = ['''
+import os
+
+os.environ.get("HOME")
+''']
+
+[[case]]
+code = "TD002"
+bad = ['''
+# TODO: fix this
+''']
+ok = ['''
+# TODO(chris): fix this
+''']
+
+[[case]]
+code = "TD003"
+bad = ['''
+# TODO(chris): fix this
+x = 1
+''']
+ok = ['''
+# TODO(chris): fix this
+# https://github.com/example/repo/issues/1
+x = 1
+''']
+
+[[case]]
+code = "TD005"
+bad = ['''
+# TODO(chris):
+x = 1
+''']
+ok = ['''
+# TODO(chris): fix this
+x = 1
+''']
+
+[[case]]
+code = "TID252"
+path = "sub/mod.py"
+bad = ['''
+from ..pkg import thing
+''']
+ok = ['''
+from . import thing
+''']
+
+[[case]]
+code = "UP003"
+bad = ['''
+t = type("")
+''']
+ok = ['''
+def f(x):
+    return type(x) is list
+''']
+
+[[case]]
+code = "UP031"
+bad = ['''
+x = 1
+s = "%s" % x
+''']
+ok = ['''
+x = 7
+s = x % 2
+''']
+
+[[case]]
+code = "UP032"
+bad = ['''
+x = 1
+s = "{}".format(x)
+''']
+ok = ['''
+x = 1
+s = f"{x}"
+''']
+
+[[case]]
+code = "UP035"
+bad = ['''
+from typing import List
+''']
+ok = ['''
+from typing import Optional
+''']
+
+[[case]]
+code = "W291"
+bad = ["x = 1   \n"]
+ok = ["x = 1\n"]
+
+[[case]]
+code = "W293"
+bad = ["def f():\n    x = 1\n    \n    return x\n"]
+ok = ["def f():\n    x = 1\n\n    return x\n"]

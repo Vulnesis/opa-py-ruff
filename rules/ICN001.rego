@@ -6,6 +6,8 @@ package vulnetix.rules.ruff_icn001
 
 import rego.v1
 
+import data.vulnetix.ruff.helpers
+
 metadata := {
 	"id": "RUFF-ICN001",
 	"name": "unconventional import alias",
@@ -31,12 +33,19 @@ metadata := {
 _is_py(path) if endswith(path, ".py")
 _is_py(path) if endswith(path, ".pyw")
 
+# The pattern is matched against code only: string contents are emptied,
+# comments dropped, and lines inside triple-quoted strings skipped.
+
 findings contains finding if {
-	some path in object.keys(input.file_contents)
+	some path, content in input.file_contents
 	_is_py(path)
-	lines := split(input.file_contents[path], "\n")
+	regex.match(`(?m)^\s*import\s+(altair|matplotlib|matplotlib\.pyplot|numpy|pandas|seaborn|tensorflow|tkinter|holoviews|panel|plotly\.express|polars|pyarrow|xml\.etree\.ElementTree)\s*$`, content)
+	lines := split(content, "\n")
+	masked := helpers.string_lines(lines)
 	some i, line in lines
-	regex.match(`^import\s+(numpy|pandas|tensorflow|matplotlib)\b\b)`, line)
+	regex.match(`^\s*import\s+(altair|matplotlib|matplotlib\.pyplot|numpy|pandas|seaborn|tensorflow|tkinter|holoviews|panel|plotly\.express|polars|pyarrow|xml\.etree\.ElementTree)\s*$`, line)
+	not i in masked
+	regex.match(`^\s*import\s+(altair|matplotlib|matplotlib\.pyplot|numpy|pandas|seaborn|tensorflow|tkinter|holoviews|panel|plotly\.express|polars|pyarrow|xml\.etree\.ElementTree)\s*$`, helpers.code(line))
 	finding := {
 		"rule_id": metadata.id,
 		"message": "Import alias convention not followed",

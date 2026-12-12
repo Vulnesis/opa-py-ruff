@@ -6,6 +6,8 @@ package vulnetix.rules.ruff_s604
 
 import rego.v1
 
+import data.vulnetix.ruff.helpers
+
 metadata := {
 	"id": "RUFF-S604",
 	"name": "call with shell equals true",
@@ -31,12 +33,21 @@ metadata := {
 _is_py(path) if endswith(path, ".py")
 _is_py(path) if endswith(path, ".pyw")
 
+# The pattern is matched against code only: string contents are emptied,
+# comments dropped, and lines inside triple-quoted strings skipped.
+
 findings contains finding if {
-	some path in object.keys(input.file_contents)
+	some path, content in input.file_contents
 	_is_py(path)
-	lines := split(input.file_contents[path], "\n")
+	regex.match(`(?m)\w\s*\(.*\bshell\s*=\s*True\b`, content)
+	lines := split(content, "\n")
+	masked := helpers.string_lines(lines)
 	some i, line in lines
-	regex.match(`os\.system\s*\(|commands\.getoutput\s*\(`, line)
+	regex.match(`\w\s*\(.*\bshell\s*=\s*True\b`, line)
+	not i in masked
+	regex.match(`\w\s*\(.*\bshell\s*=\s*True\b`, helpers.code(line))
+	not regex.match(`\bsubprocess\.`, line)
+	not regex.match(`(^|[^\w.])(Popen|run|call|check_call|check_output)\s*\(`, line)
 	finding := {
 		"rule_id": metadata.id,
 		"message": "Function call with shell=True",

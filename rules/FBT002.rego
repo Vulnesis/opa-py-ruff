@@ -6,6 +6,8 @@ package vulnetix.rules.ruff_fbt002
 
 import rego.v1
 
+import data.vulnetix.ruff.helpers
+
 metadata := {
 	"id": "RUFF-FBT002",
 	"name": "boolean default value positional argument",
@@ -31,19 +33,30 @@ metadata := {
 _is_py(path) if endswith(path, ".py")
 _is_py(path) if endswith(path, ".pyw")
 
+# Signatures and their enclosing class come from helpers.defs, which reads
+# them from text. Where the scope matters only module-level functions and
+# methods directly in a module-level class are classified; other defs are
+# skipped rather than guessed.
+
 findings contains finding if {
-	some path in object.keys(input.file_contents)
+	some path, content in input.file_contents
 	_is_py(path)
-	lines := split(input.file_contents[path], "\n")
-	some i, line in lines
-	regex.match(`def\s+\w+\s*\([^)]*=\s*(True|False)\s*[,)]`, line)
+	regex.match(`(?m)^[ \t]*(async[ \t]+)?def[ \t]`, content)
+	lines := split(content, "\n")
+	some d in helpers.defs(path, lines)
+	some p in helpers.params(d)
+	p.star == ""
+	not p.kwonly
+	p.default in {"True", "False"}
+	not d.setter
+	not d.override
 	finding := {
 		"rule_id": metadata.id,
-		"message": "Boolean default positional argument",
+		"message": "Boolean default positional argument in function definition",
 		"artifact_uri": path,
 		"severity": metadata.severity,
 		"level": metadata.level,
-		"start_line": i + 1,
-		"snippet": line,
+		"start_line": p.line + 1,
+		"snippet": lines[p.line],
 	}
 }

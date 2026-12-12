@@ -31,19 +31,23 @@ metadata := {
 _is_py(path) if endswith(path, ".py")
 _is_py(path) if endswith(path, ".pyw")
 
+# ruff searches the first 4096 bytes for its default notice pattern. An
+# SPDX-FileCopyrightText tag is accepted as well. Like ruff, an empty file
+# is reported too.
+_notice := `(?i)(Copyright\s+((\(C\)|©)\s+)?\d{4}((-|,\s)\d{4})*|SPDX-FileCopyrightText:)`
+
 findings contains finding if {
 	some path in object.keys(input.file_contents)
 	_is_py(path)
-	lines := split(input.file_contents[path], "\n")
-	some i, line in lines
-	regex.match(`^`, line)
+	content := input.file_contents[path]
+	not regex.match(_notice, substring(content, 0, 4096))
 	finding := {
 		"rule_id": metadata.id,
-		"message": "Missing copyright notice",
+		"message": "Missing copyright notice at top of file",
 		"artifact_uri": path,
 		"severity": metadata.severity,
 		"level": metadata.level,
-		"start_line": i + 1,
-		"snippet": line,
+		"start_line": 1,
+		"snippet": split(content, "\n")[0],
 	}
 }

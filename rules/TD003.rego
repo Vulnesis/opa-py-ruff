@@ -31,15 +31,19 @@ metadata := {
 _is_py(path) if endswith(path, ".py")
 _is_py(path) if endswith(path, ".pyw")
 
+# A TODO comment with no issue link on its own line or the line after it.
 findings contains finding if {
-	some path in object.keys(input.file_contents)
+	some path, content in input.file_contents
 	_is_py(path)
-	lines := split(input.file_contents[path], "\n")
+	regex.match(`#\s*TODO\b`, content)
+	lines := split(content, "\n")
 	some i, line in lines
 	regex.match(`#\s*TODO\b`, line)
+	not _linked(line)
+	not _linked(_line(lines, i + 1))
 	finding := {
 		"rule_id": metadata.id,
-		"message": "Missing issue link in TODO",
+		"message": "Missing issue link on the line following this TODO",
 		"artifact_uri": path,
 		"severity": metadata.severity,
 		"level": metadata.level,
@@ -47,3 +51,9 @@ findings contains finding if {
 		"snippet": line,
 	}
 }
+
+_linked(text) if regex.match(`https?://|#\d+\b|\b[A-Z][A-Z0-9]+-\d+\b`, text)
+
+_line(lines, k) := lines[k] if k < count(lines)
+
+_line(lines, k) := "" if k >= count(lines)

@@ -6,6 +6,8 @@ package vulnetix.rules.ruff_async116
 
 import rego.v1
 
+import data.vulnetix.ruff.helpers
+
 metadata := {
 	"id": "RUFF-ASYNC116",
 	"name": "long sleep not forever",
@@ -31,12 +33,19 @@ metadata := {
 _is_py(path) if endswith(path, ".py")
 _is_py(path) if endswith(path, ".pyw")
 
+# The pattern is matched against code only: string contents are emptied,
+# comments dropped, and lines inside triple-quoted strings skipped.
+
 findings contains finding if {
-	some path in object.keys(input.file_contents)
+	some path, content in input.file_contents
 	_is_py(path)
-	lines := split(input.file_contents[path], "\n")
+	regex.match(`(?m)\b(asyncio|trio|anyio)\.sleep\s*\(\s*(8[6-9]\d{3}|9\d{4}|\d{6,})(\.\d*)?\s*\)`, content)
+	lines := split(content, "\n")
+	masked := helpers.string_lines(lines)
 	some i, line in lines
-	regex.match(`asyncio\.sleep\s*\(\s*\d+\s*\)`, line)
+	regex.match(`\b(asyncio|trio|anyio)\.sleep\s*\(\s*(8[6-9]\d{3}|9\d{4}|\d{6,})(\.\d*)?\s*\)`, line)
+	not i in masked
+	regex.match(`\b(asyncio|trio|anyio)\.sleep\s*\(\s*(8[6-9]\d{3}|9\d{4}|\d{6,})(\.\d*)?\s*\)`, helpers.code(line))
 	finding := {
 		"rule_id": metadata.id,
 		"message": "asyncio.sleep() with long timeout",

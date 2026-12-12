@@ -31,19 +31,22 @@ metadata := {
 _is_py(path) if endswith(path, ".py")
 _is_py(path) if endswith(path, ".pyw")
 
+# One finding per file, on its first trailing blank line, when the file ends
+# with blank lines.
 findings contains finding if {
-	some path in object.keys(input.file_contents)
+	some path, content in input.file_contents
 	_is_py(path)
-	lines := split(input.file_contents[path], "\n")
-	some i, line in lines
-	regex.match(`\n\n$`, line)
+	regex.match(`\n[ \t\r]*\n\s*$`, content)
+	trimmed := regex.replace(content, `\s+$`, "")
+	trimmed != ""
+	n := count(split(trimmed, "\n"))
 	finding := {
 		"rule_id": metadata.id,
-		"message": "Blank line at end of file",
+		"message": "Too many newlines at end of file",
 		"artifact_uri": path,
 		"severity": metadata.severity,
 		"level": metadata.level,
-		"start_line": i + 1,
-		"snippet": line,
+		"start_line": n + 1,
+		"snippet": "",
 	}
 }

@@ -32,11 +32,13 @@ _is_py(path) if endswith(path, ".py")
 _is_py(path) if endswith(path, ".pyw")
 
 findings contains finding if {
-	some path in object.keys(input.file_contents)
+	some path, content in input.file_contents
 	_is_py(path)
-	lines := split(input.file_contents[path], "\n")
+	regex.match(`(?m)^#.*coding[:=]\s*(utf-?8|UTF-?8)\b`, content)
+	lines := split(content, "\n")
 	some i, line in lines
-	regex.match(`^#\s*-\*-\s*coding:`, line)
+	i < 2
+	regex.match(`^#.*coding[:=]\s*(utf-?8|UTF-?8)\b`, line)
 	finding := {
 		"rule_id": metadata.id,
 		"message": "UTF-8 encoding declaration is unnecessary",

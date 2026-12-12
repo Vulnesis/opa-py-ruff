@@ -28,22 +28,9 @@ metadata := {
 	"ruff_fix": "Always",
 }
 
-_is_py(path) if endswith(path, ".py")
-_is_py(path) if endswith(path, ".pyw")
-
-findings contains finding if {
-	some path in object.keys(input.file_contents)
-	_is_py(path)
-	lines := split(input.file_contents[path], "\n")
-	some i, line in lines
-	regex.match(`\\[^\\\'\"abfnrtvx0-9uU\n\r\t]`, line)
-	finding := {
-		"rule_id": metadata.id,
-		"message": "Invalid escape sequence",
-		"artifact_uri": path,
-		"severity": metadata.severity,
-		"level": metadata.level,
-		"start_line": i + 1,
-		"snippet": line,
-	}
-}
+# RETIRED: a line pattern cannot implement this rule without reporting
+# code that ruff does not flag.
+# Needs string-literal analysis (escapes, implicit concatenation, character
+# tables) beyond a line pattern.
+# Run ruff itself for this check.
+findings := set()

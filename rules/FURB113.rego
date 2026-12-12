@@ -28,22 +28,9 @@ metadata := {
 	"ruff_fix": "Sometimes",
 }
 
-_is_py(path) if endswith(path, ".py")
-_is_py(path) if endswith(path, ".pyw")
-
-findings contains finding if {
-	some path in object.keys(input.file_contents)
-	_is_py(path)
-	lines := split(input.file_contents[path], "\n")
-	some i, line in lines
-	regex.match(`for\s+\w+\s+in\s+\w+:\s*\n\s+\w+\.append\s*\(`, line)
-	finding := {
-		"rule_id": metadata.id,
-		"message": "Use list.extend() instead of list.append() in loop",
-		"artifact_uri": path,
-		"severity": metadata.severity,
-		"level": metadata.level,
-		"start_line": i + 1,
-		"snippet": line,
-	}
-}
+# RETIRED: a line pattern cannot implement this rule without reporting
+# code that ruff does not flag.
+# The old pattern spanned several lines or used regex syntax RE2 does not
+# support, so it could never match.
+# Run ruff itself for this check.
+findings := set()

@@ -6,6 +6,8 @@ package vulnetix.rules.ruff_g002
 
 import rego.v1
 
+import data.vulnetix.ruff.helpers
+
 metadata := {
 	"id": "RUFF-G002",
 	"name": "logging percent format",
@@ -31,12 +33,19 @@ metadata := {
 _is_py(path) if endswith(path, ".py")
 _is_py(path) if endswith(path, ".pyw")
 
+# The pattern is matched against code only: string contents are emptied,
+# comments dropped, and lines inside triple-quoted strings skipped.
+
 findings contains finding if {
-	some path in object.keys(input.file_contents)
+	some path, content in input.file_contents
 	_is_py(path)
-	lines := split(input.file_contents[path], "\n")
+	regex.match(`(?m)%`, content)
+	lines := split(content, "\n")
+	masked := helpers.string_lines(lines)
 	some i, line in lines
-	regex.match(`logging\.(debug|info|warning|error|critical)\s*\(.*\.format\s*\(`, line)
+	regex.match(`%`, line)
+	not i in masked
+	regex.match(`\blogging\.(debug|info|warning|warn|error|critical|exception|log)\s*\(\s*\w*\"\"\s*%`, helpers.code(line))
 	finding := {
 		"rule_id": metadata.id,
 		"message": "Logging uses .format()",

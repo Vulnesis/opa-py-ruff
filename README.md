@@ -114,6 +114,11 @@ first 4096 bytes; `SPDX-FileCopyrightText:` also counts), INP001 (the
 directory has no `__init__.py`; files in a project root or its `src/`, files
 with a shebang and PEP 723 scripts are exempt, as in ruff), W292 and W391.
 
+The Vulnesis CLI drops a finding whose line is only a comment unless the rule
+carries the `comments` tag. Rules whose findings can rightly land on a comment
+line (CPY001 and INP001 report line 1, the TD rules, PGH003, PGH004, UP009,
+W191, W291 and the PLE25xx control-character rules) carry that tag.
+
 ## Rules retired for precision
 
 These rules are kept as files, with their metadata, but report nothing. Each

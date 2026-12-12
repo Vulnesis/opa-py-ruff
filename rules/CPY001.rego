@@ -20,7 +20,7 @@ metadata := {
 	"attack_technique": [],
 	"cvssv4": "",
 	"cwss": "",
-	"tags": ["python", "ruff", "flake8-copyright", "cpy"],
+	"tags": ["python", "ruff", "flake8-copyright", "cpy", "comments"],
 	"ruff_code": "CPY001",
 	"ruff_linter": "flake8-copyright",
 	"ruff_name": "missing-copyright-notice",

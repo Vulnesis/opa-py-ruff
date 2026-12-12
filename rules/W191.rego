@@ -22,7 +22,7 @@ metadata := {
 	"attack_technique": [],
 	"cvssv4": "",
 	"cwss": "",
-	"tags": ["python", "ruff", "pycodestyle", "w"],
+	"tags": ["python", "ruff", "pycodestyle", "w", "comments"],
 	"ruff_code": "W191",
 	"ruff_linter": "pycodestyle",
 	"ruff_name": "tab-indentation",

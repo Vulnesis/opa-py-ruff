@@ -20,7 +20,7 @@ metadata := {
 	"attack_technique": [],
 	"cvssv4": "",
 	"cwss": "",
-	"tags": ["python", "ruff", "pylint", "ple"],
+	"tags": ["python", "ruff", "pylint", "ple", "comments"],
 	"ruff_code": "PLE2512",
 	"ruff_linter": "Pylint",
 	"ruff_name": "invalid-character-sub",

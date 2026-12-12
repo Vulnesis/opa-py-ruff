@@ -20,7 +20,7 @@ metadata := {
 	"attack_technique": [],
 	"cvssv4": "",
 	"cwss": "",
-	"tags": ["python", "ruff", "pycodestyle", "w"],
+	"tags": ["python", "ruff", "pycodestyle", "w", "comments"],
 	"ruff_code": "W291",
 	"ruff_linter": "pycodestyle",
 	"ruff_name": "trailing-whitespace",

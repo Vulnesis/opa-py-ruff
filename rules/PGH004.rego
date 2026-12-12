@@ -20,7 +20,7 @@ metadata := {
 	"attack_technique": [],
 	"cvssv4": "",
 	"cwss": "",
-	"tags": ["python", "ruff", "pygrep-hooks", "pgh"],
+	"tags": ["python", "ruff", "pygrep-hooks", "pgh", "comments"],
 	"ruff_code": "PGH004",
 	"ruff_linter": "pygrep-hooks",
 	"ruff_name": "blanket-noqa",

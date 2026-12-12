@@ -20,7 +20,7 @@ metadata := {
 	"attack_technique": [],
 	"cvssv4": "",
 	"cwss": "",
-	"tags": ["python", "ruff", "flake8-no-pep420", "inp"],
+	"tags": ["python", "ruff", "flake8-no-pep420", "inp", "comments"],
 	"ruff_code": "INP001",
 	"ruff_linter": "flake8-no-pep420",
 	"ruff_name": "implicit-namespace-package",

@@ -20,7 +20,7 @@ metadata := {
 	"attack_technique": [],
 	"cvssv4": "",
 	"cwss": "",
-	"tags": ["python", "ruff", "flake8-todos", "td"],
+	"tags": ["python", "ruff", "flake8-todos", "td", "comments"],
 	"ruff_code": "TD001",
 	"ruff_linter": "flake8-todos",
 	"ruff_name": "invalid-todo-tag",

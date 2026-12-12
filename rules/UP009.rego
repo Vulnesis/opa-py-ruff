@@ -20,7 +20,7 @@ metadata := {
 	"attack_technique": [],
 	"cvssv4": "",
 	"cwss": "",
-	"tags": ["python", "ruff", "pyupgrade", "up"],
+	"tags": ["python", "ruff", "pyupgrade", "up", "comments"],
 	"ruff_code": "UP009",
 	"ruff_linter": "pyupgrade",
 	"ruff_name": "utf8-encoding-declaration",

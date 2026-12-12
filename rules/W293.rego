@@ -32,11 +32,12 @@ _is_py(path) if endswith(path, ".py")
 _is_py(path) if endswith(path, ".pyw")
 
 findings contains finding if {
-	some path in object.keys(input.file_contents)
+	some path, content in input.file_contents
 	_is_py(path)
-	lines := split(input.file_contents[path], "\n")
+	regex.match(`(?m)^[ \t]+\r?$`, content)
+	lines := split(content, "\n")
 	some i, line in lines
-	regex.match(`^[ \t]+$`, line)
+	regex.match(`^[ \t]+\r?$`, line)
 	finding := {
 		"rule_id": metadata.id,
 		"message": "Whitespace before a blank line",

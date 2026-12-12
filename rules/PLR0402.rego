@@ -6,6 +6,8 @@ package vulnetix.rules.ruff_plr0402
 
 import rego.v1
 
+import data.vulnetix.ruff.helpers
+
 metadata := {
 	"id": "RUFF-PLR0402",
 	"name": "manual from import",
@@ -31,15 +33,23 @@ metadata := {
 _is_py(path) if endswith(path, ".py")
 _is_py(path) if endswith(path, ".pyw")
 
+# `import a.b as b`: the alias repeats the last part of a dotted module.
 findings contains finding if {
-	some path in object.keys(input.file_contents)
+	some path, content in input.file_contents
 	_is_py(path)
-	lines := split(input.file_contents[path], "\n")
+	regex.match(`(?m)^\s*(import|from)\s`, content)
+	lines := split(content, "\n")
+	masked := helpers.string_lines(lines)
 	some i, line in lines
-	regex.match(`^import\s+\S+\.\S+\s*$`, line)
+	regex.match(`^\s*(import|from)\s`, line)
+	not i in masked
+	some it in _items(helpers.code(line))
+	it.kind == "import"
+	contains(it.module, ".")
+	it.alias == it.name
 	finding := {
 		"rule_id": metadata.id,
-		"message": "Use from x import y instead of import x.y",
+		"message": sprintf("Use `from %s import %s` in lieu of alias", [regex.replace(it.module, `\.\w+$`, ""), it.name]),
 		"artifact_uri": path,
 		"severity": metadata.severity,
 		"level": metadata.level,
@@ -47,3 +57,30 @@ findings contains finding if {
 		"snippet": line,
 	}
 }
+
+# Single-line import statements, read from the code view of each line. Each
+# item carries the imported name, its alias ("" when there is none) and the
+# name it binds. Multi-line imports are skipped.
+_items(line) := array.concat(_import_items(line), _from_items(line))
+
+_import_items(line) := [it |
+	m := regex.find_all_string_submatch_n(`^\s*import\s+([\w.]+(\s+as\s+\w+)?(\s*,\s*[\w.]+(\s+as\s+\w+)?)*)\s*$`, line, 1)
+	count(m) == 1
+	some part in split(m[0][1], ",")
+	pm := regex.find_all_string_submatch_n(`^\s*([\w.]+)(\s+as\s+(\w+))?\s*$`, part, 1)
+	parts := split(pm[0][1], ".")
+	it := {"kind": "import", "module": pm[0][1], "name": parts[count(parts) - 1], "alias": pm[0][3], "binds": _binds(pm[0][3], parts[0])}
+]
+
+_from_items(line) := [it |
+	m := regex.find_all_string_submatch_n(`^\s*from\s+([\w.]+)\s+import\s+\(?\s*(\w+(\s+as\s+\w+)?(\s*,\s*\w+(\s+as\s+\w+)?)*)\s*,?\s*\)?\s*$`, line, 1)
+	count(m) == 1
+	m[0][1] != "__future__"
+	some part in split(m[0][2], ",")
+	pm := regex.find_all_string_submatch_n(`^\s*(\w+)(\s+as\s+(\w+))?\s*$`, part, 1)
+	it := {"kind": "from", "module": m[0][1], "name": pm[0][1], "alias": pm[0][3], "binds": _binds(pm[0][3], pm[0][1])}
+]
+
+_binds(alias, name) := alias if alias != ""
+
+_binds(alias, name) := name if alias == ""

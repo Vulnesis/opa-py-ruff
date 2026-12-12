@@ -6,6 +6,8 @@ package vulnetix.rules.ruff_s312
 
 import rego.v1
 
+import data.vulnetix.ruff.helpers
+
 metadata := {
 	"id": "RUFF-S312",
 	"name": "suspicious telnet usage",
@@ -31,12 +33,19 @@ metadata := {
 _is_py(path) if endswith(path, ".py")
 _is_py(path) if endswith(path, ".pyw")
 
+# The pattern is matched against code only: string contents are emptied,
+# comments dropped, and lines inside triple-quoted strings skipped.
+
 findings contains finding if {
-	some path in object.keys(input.file_contents)
+	some path, content in input.file_contents
 	_is_py(path)
-	lines := split(input.file_contents[path], "\n")
+	regex.match(`(?m)\btelnetlib\.\w+\s*\(`, content)
+	lines := split(content, "\n")
+	masked := helpers.string_lines(lines)
 	some i, line in lines
-	regex.match(`\btelnetlib\b`, line)
+	regex.match(`\btelnetlib\.\w+\s*\(`, line)
+	not i in masked
+	regex.match(`\btelnetlib\.\w+\s*\(`, helpers.code(line))
 	finding := {
 		"rule_id": metadata.id,
 		"message": "Telnet is considered insecure",

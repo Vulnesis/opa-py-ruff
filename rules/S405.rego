@@ -6,6 +6,8 @@ package vulnetix.rules.ruff_s405
 
 import rego.v1
 
+import data.vulnetix.ruff.helpers
+
 metadata := {
 	"id": "RUFF-S405",
 	"name": "suspicious xml etree import",
@@ -31,12 +33,19 @@ metadata := {
 _is_py(path) if endswith(path, ".py")
 _is_py(path) if endswith(path, ".pyw")
 
+# The pattern is matched against code only: string contents are emptied,
+# comments dropped, and lines inside triple-quoted strings skipped.
+
 findings contains finding if {
-	some path in object.keys(input.file_contents)
+	some path, content in input.file_contents
 	_is_py(path)
-	lines := split(input.file_contents[path], "\n")
+	regex.match(`(?m)^\s*(import|from)\s+xml\.etree\b`, content)
+	lines := split(content, "\n")
+	masked := helpers.string_lines(lines)
 	some i, line in lines
-	regex.match(`^import\s+lxml\b|^from\s+lxml\b`, line)
+	regex.match(`^\s*(import|from)\s+xml\.etree\b`, line)
+	not i in masked
+	regex.match(`^\s*(import|from)\s+xml\.etree\b`, helpers.code(line))
 	finding := {
 		"rule_id": metadata.id,
 		"message": "lxml is vulnerable to XML attacks by default",

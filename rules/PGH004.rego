@@ -20,7 +20,7 @@ metadata := {
 	"attack_technique": [],
 	"cvssv4": "",
 	"cwss": "",
-	"tags": ["python", "ruff", "pygrep-hooks", "pgh"],
+	"tags": ["python", "ruff", "pygrep-hooks", "pgh", "comments"],
 	"ruff_code": "PGH004",
 	"ruff_linter": "pygrep-hooks",
 	"ruff_name": "blanket-noqa",
@@ -32,11 +32,12 @@ _is_py(path) if endswith(path, ".py")
 _is_py(path) if endswith(path, ".pyw")
 
 findings contains finding if {
-	some path in object.keys(input.file_contents)
+	some path, content in input.file_contents
 	_is_py(path)
-	lines := split(input.file_contents[path], "\n")
+	regex.match(`(?m)#\s*noqa\s*(:\s*)?($|[^:\w\s])`, content)
+	lines := split(content, "\n")
 	some i, line in lines
-	regex.match(`#\s*noqa:\s*\w`, line)
+	regex.match(`#\s*noqa\s*(:\s*)?($|[^:\w\s])`, line)
 	finding := {
 		"rule_id": metadata.id,
 		"message": "Use specific rule codes with noqa",

@@ -6,6 +6,8 @@ package vulnetix.rules.ruff_q003
 
 import rego.v1
 
+import data.vulnetix.ruff.helpers
+
 metadata := {
 	"id": "RUFF-Q003",
 	"name": "avoidable escaped quote",
@@ -31,19 +33,42 @@ metadata := {
 _is_py(path) if endswith(path, ".py")
 _is_py(path) if endswith(path, ".pyw")
 
+# The line is split into string-literal tokens from left to right (as in
+# Q000). A double-quoted, non-raw literal that escapes a double quote and
+# holds no single quote could switch to single quotes and drop the escapes.
 findings contains finding if {
-	some path in object.keys(input.file_contents)
+	some path, content in input.file_contents
 	_is_py(path)
-	lines := split(input.file_contents[path], "\n")
+	regex.match(`(?m)\\["']`, content)
+	lines := split(content, "\n")
+	masked := helpers.string_lines(lines)
 	some i, line in lines
-	regex.match(`\\["\']`, line)
+	regex.match(`\\["']`, line)
+	not i in masked
+	helpers.not_comment(line)
+	not contains(line, `"""`)
+	not contains(line, "'''")
+	some tok in regex.find_n(`[rRbBuUfF]{0,2}"(?:[^"\\\n]|\\.)*"|[rRbBuUfF]{0,2}'(?:[^'\\\n]|\\.)*'|#.*$`, line, -1)
+	not regex.match(`^[bBuUfF]{0,2}[rR]`, tok)
+	not regex.match(`^[bBuU]?[fF]`, tok)
+	_needless(regex.replace(tok, `^[rRbBuUfF]{0,2}`, ""))
 	finding := {
 		"rule_id": metadata.id,
-		"message": "Escaped quote in string",
+		"message": "Change outer quotes to avoid escaping inner quotes",
 		"artifact_uri": path,
 		"severity": metadata.severity,
 		"level": metadata.level,
 		"start_line": i + 1,
 		"snippet": line,
 	}
+}
+
+# Escape sequences are read left to right, so `\\"` is an escaped backslash
+# followed by a quote, not an escaped quote.
+_escapes(body) := {e | some e in regex.find_n(`\\.`, body, -1)}
+
+_needless(body) if {
+	startswith(body, `"`)
+	`\"` in _escapes(body)
+	not contains(body, "'")
 }

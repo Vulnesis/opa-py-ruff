@@ -6,6 +6,8 @@ package vulnetix.rules.ruff_n803
 
 import rego.v1
 
+import data.vulnetix.ruff.helpers
+
 metadata := {
 	"id": "RUFF-N803",
 	"name": "invalid argument name",
@@ -31,19 +33,27 @@ metadata := {
 _is_py(path) if endswith(path, ".py")
 _is_py(path) if endswith(path, ".pyw")
 
+# Signatures and their enclosing class come from helpers.defs, which reads
+# them from text. Where the scope matters only module-level functions and
+# methods directly in a module-level class are classified; other defs are
+# skipped rather than guessed.
+
 findings contains finding if {
-	some path in object.keys(input.file_contents)
+	some path, content in input.file_contents
 	_is_py(path)
-	lines := split(input.file_contents[path], "\n")
-	some i, line in lines
-	regex.match(`def\s+\w+\s*\([^)]*[A-Z][a-z]`, line)
+	regex.match(`(?m)^[ \t]*(async[ \t]+)?def[ \t]`, content)
+	lines := split(content, "\n")
+	some d in helpers.defs(path, lines)
+	some p in helpers.params(d)
+	lower(p.name) != p.name
+	not d.override
 	finding := {
 		"rule_id": metadata.id,
-		"message": "Argument name should be lowercase",
+		"message": sprintf("Argument name `%s` should be lowercase", [p.name]),
 		"artifact_uri": path,
 		"severity": metadata.severity,
 		"level": metadata.level,
-		"start_line": i + 1,
-		"snippet": line,
+		"start_line": p.line + 1,
+		"snippet": lines[p.line],
 	}
 }

@@ -6,6 +6,8 @@ package vulnetix.rules.ruff_e731
 
 import rego.v1
 
+import data.vulnetix.ruff.helpers
+
 metadata := {
 	"id": "RUFF-E731",
 	"name": "lambda assignment",
@@ -31,12 +33,20 @@ metadata := {
 _is_py(path) if endswith(path, ".py")
 _is_py(path) if endswith(path, ".pyw")
 
+# The pattern is matched against code only: string contents are emptied,
+# comments dropped, and lines inside triple-quoted strings skipped.
+
 findings contains finding if {
-	some path in object.keys(input.file_contents)
+	some path, content in input.file_contents
 	_is_py(path)
-	lines := split(input.file_contents[path], "\n")
+	regex.match(`(?m)^\s*[A-Za-z_]\w*\s*(:\s*[^=]+)?\s=\s+lambda\b`, content)
+	lines := split(content, "\n")
+	masked := helpers.string_lines(lines)
 	some i, line in lines
-	regex.match(`\b\w+\s*=\s*lambda\b`, line)
+	regex.match(`^\s*[A-Za-z_]\w*\s*(:\s*[^=]+)?\s=\s+lambda\b`, line)
+	not i in masked
+	regex.match(`^\s*[A-Za-z_]\w*\s*(:\s*[^=]+)?\s=\s+lambda\b`, helpers.code(line))
+	not regex.match(`,\s*$`, line)
 	finding := {
 		"rule_id": metadata.id,
 		"message": "Do not assign a lambda expression; use `def`",

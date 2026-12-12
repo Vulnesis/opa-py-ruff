@@ -6,6 +6,8 @@ package vulnetix.rules.ruff_s607
 
 import rego.v1
 
+import data.vulnetix.ruff.helpers
+
 metadata := {
 	"id": "RUFF-S607",
 	"name": "start process with partial path",
@@ -31,12 +33,18 @@ metadata := {
 _is_py(path) if endswith(path, ".py")
 _is_py(path) if endswith(path, ".pyw")
 
+# Comment lines and lines inside triple-quoted strings are skipped.
+
 findings contains finding if {
-	some path in object.keys(input.file_contents)
+	some path, content in input.file_contents
 	_is_py(path)
-	lines := split(input.file_contents[path], "\n")
+	regex.match(`(?m)\bsubprocess\.\w+\s*\(\s*\[?\s*["'][^/"'\\.~][^"']*["']`, content)
+	lines := split(content, "\n")
+	masked := helpers.string_lines(lines)
 	some i, line in lines
-	regex.match(`subprocess\.[A-Za-z]+\s*\(\s*["\']`, line)
+	regex.match(`\bsubprocess\.\w+\s*\(\s*\[?\s*["'][^/"'\\.~][^"']*["']`, line)
+	not i in masked
+	helpers.not_comment(line)
 	finding := {
 		"rule_id": metadata.id,
 		"message": "Starting a process with a partial executable path",

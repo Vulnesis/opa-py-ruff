@@ -6,6 +6,8 @@ package vulnetix.rules.ruff_s303
 
 import rego.v1
 
+import data.vulnetix.ruff.helpers
+
 metadata := {
 	"id": "RUFF-S303",
 	"name": "suspicious insecure hash usage",
@@ -31,12 +33,19 @@ metadata := {
 _is_py(path) if endswith(path, ".py")
 _is_py(path) if endswith(path, ".pyw")
 
+# The pattern is matched against code only: string contents are emptied,
+# comments dropped, and lines inside triple-quoted strings skipped.
+
 findings contains finding if {
-	some path in object.keys(input.file_contents)
+	some path, content in input.file_contents
 	_is_py(path)
-	lines := split(input.file_contents[path], "\n")
+	regex.match(`(?m)\b(Crypto|Cryptodome)\.Hash\.(MD2|MD4|MD5|SHA)\b|\bhashes\.(MD5|SHA1)\s*\(`, content)
+	lines := split(content, "\n")
+	masked := helpers.string_lines(lines)
 	some i, line in lines
-	regex.match(`\bhashlib\.(md5|sha1)\s*\(|MD5|SHA1`, line)
+	regex.match(`\b(Crypto|Cryptodome)\.Hash\.(MD2|MD4|MD5|SHA)\b|\bhashes\.(MD5|SHA1)\s*\(`, line)
+	not i in masked
+	regex.match(`\b(Crypto|Cryptodome)\.Hash\.(MD2|MD4|MD5|SHA)\b|\bhashes\.(MD5|SHA1)\s*\(`, helpers.code(line))
 	finding := {
 		"rule_id": metadata.id,
 		"message": "Use of MD5 or SHA1 — consider a stronger algorithm",

@@ -6,6 +6,8 @@ package vulnetix.rules.ruff_n816
 
 import rego.v1
 
+import data.vulnetix.ruff.helpers
+
 metadata := {
 	"id": "RUFF-N816",
 	"name": "mixed case variable in global scope",
@@ -31,12 +33,19 @@ metadata := {
 _is_py(path) if endswith(path, ".py")
 _is_py(path) if endswith(path, ".pyw")
 
+# The pattern is matched against code only: string contents are emptied,
+# comments dropped, and lines inside triple-quoted strings skipped.
+
 findings contains finding if {
-	some path in object.keys(input.file_contents)
+	some path, content in input.file_contents
 	_is_py(path)
-	lines := split(input.file_contents[path], "\n")
+	regex.match(`(?m)^[a-z][a-z0-9]*[A-Z]\w*\s*(:[^=]+)?=[^=]`, content)
+	lines := split(content, "\n")
+	masked := helpers.string_lines(lines)
 	some i, line in lines
-	regex.match(`^\s+[a-z][A-Z]`, line)
+	regex.match(`^[a-z][a-z0-9]*[A-Z]\w*\s*(:[^=]+)?=[^=]`, line)
+	not i in masked
+	regex.match(`^[a-z][a-z0-9]*[A-Z]\w*\s*(:[^=]+)?=[^=]`, helpers.code(line))
 	finding := {
 		"rule_id": metadata.id,
 		"message": "Mixedcase variable in global scope",

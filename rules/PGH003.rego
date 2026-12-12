@@ -20,7 +20,7 @@ metadata := {
 	"attack_technique": [],
 	"cvssv4": "",
 	"cwss": "",
-	"tags": ["python", "ruff", "pygrep-hooks", "pgh"],
+	"tags": ["python", "ruff", "pygrep-hooks", "pgh", "comments"],
 	"ruff_code": "PGH003",
 	"ruff_linter": "pygrep-hooks",
 	"ruff_name": "blanket-type-ignore",
@@ -32,11 +32,12 @@ _is_py(path) if endswith(path, ".py")
 _is_py(path) if endswith(path, ".pyw")
 
 findings contains finding if {
-	some path in object.keys(input.file_contents)
+	some path, content in input.file_contents
 	_is_py(path)
-	lines := split(input.file_contents[path], "\n")
+	regex.match(`(?m)#\s*type:\s*ignore\s*($|[^\[\w])`, content)
+	lines := split(content, "\n")
 	some i, line in lines
-	regex.match(`#\s*type:\s*ignore`, line)
+	regex.match(`#\s*type:\s*ignore\s*($|[^\[\w])`, line)
 	finding := {
 		"rule_id": metadata.id,
 		"message": "Use specific rule codes in type ignore comments",

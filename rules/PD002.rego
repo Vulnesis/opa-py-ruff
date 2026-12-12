@@ -6,6 +6,8 @@ package vulnetix.rules.ruff_pd002
 
 import rego.v1
 
+import data.vulnetix.ruff.helpers
+
 metadata := {
 	"id": "RUFF-PD002",
 	"name": "pandas use of inplace argument",
@@ -31,12 +33,20 @@ metadata := {
 _is_py(path) if endswith(path, ".py")
 _is_py(path) if endswith(path, ".pyw")
 
+# The pattern is matched against code only: string contents are emptied,
+# comments dropped, and lines inside triple-quoted strings skipped.
+
 findings contains finding if {
-	some path in object.keys(input.file_contents)
+	some path, content in input.file_contents
 	_is_py(path)
-	lines := split(input.file_contents[path], "\n")
+	regex.match(`(?m)^\s*(import|from)\s+pandas\b`, content)
+	regex.match(`(?m)\binplace\s*=\s*True\b`, content)
+	lines := split(content, "\n")
+	masked := helpers.string_lines(lines)
 	some i, line in lines
-	regex.match(`\.inplace\s*=\s*True`, line)
+	regex.match(`\binplace\s*=\s*True\b`, line)
+	not i in masked
+	regex.match(`\binplace\s*=\s*True\b`, helpers.code(line))
 	finding := {
 		"rule_id": metadata.id,
 		"message": "Use assignment instead of inplace=True",

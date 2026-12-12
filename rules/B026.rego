@@ -6,6 +6,8 @@ package vulnetix.rules.ruff_b026
 
 import rego.v1
 
+import data.vulnetix.ruff.helpers
+
 metadata := {
 	"id": "RUFF-B026",
 	"name": "star arg unpacking after keyword arg",
@@ -31,12 +33,21 @@ metadata := {
 _is_py(path) if endswith(path, ".py")
 _is_py(path) if endswith(path, ".pyw")
 
+# The pattern is matched against code only: string contents are emptied,
+# comments dropped, and lines inside triple-quoted strings skipped.
+
 findings contains finding if {
-	some path in object.keys(input.file_contents)
+	some path, content in input.file_contents
 	_is_py(path)
-	lines := split(input.file_contents[path], "\n")
+	regex.match(`(?m)\w\s*\([^()]*\b\w+\s*=[^=][^()]*,\s*\*[A-Za-z_(]`, content)
+	lines := split(content, "\n")
+	masked := helpers.string_lines(lines)
 	some i, line in lines
-	regex.match(`\w+\s*\(\s*\*\w+\s*,\s*\w+=`, line)
+	regex.match(`\w\s*\([^()]*\b\w+\s*=[^=][^()]*,\s*\*[A-Za-z_(]`, line)
+	not i in masked
+	regex.match(`\w\s*\([^()]*\b\w+\s*=[^=][^()]*,\s*\*[A-Za-z_(]`, helpers.code(line))
+	not regex.match(`^\s*(async\s+)?def\s`, line)
+	not regex.match(`\blambda\b`, line)
 	finding := {
 		"rule_id": metadata.id,
 		"message": "Star argument must come after keyword arguments",

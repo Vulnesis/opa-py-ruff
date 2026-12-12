@@ -20,7 +20,7 @@ metadata := {
 	"attack_technique": [],
 	"cvssv4": "",
 	"cwss": "",
-	"tags": ["python", "ruff", "flake8-todos", "td"],
+	"tags": ["python", "ruff", "flake8-todos", "td", "comments"],
 	"ruff_code": "TD006",
 	"ruff_linter": "flake8-todos",
 	"ruff_name": "invalid-todo-capitalization",
@@ -32,9 +32,10 @@ _is_py(path) if endswith(path, ".py")
 _is_py(path) if endswith(path, ".pyw")
 
 findings contains finding if {
-	some path in object.keys(input.file_contents)
+	some path, content in input.file_contents
 	_is_py(path)
-	lines := split(input.file_contents[path], "\n")
+	regex.match(`(?m)#\s*todo\b`, content)
+	lines := split(content, "\n")
 	some i, line in lines
 	regex.match(`#\s*todo\b`, line)
 	finding := {

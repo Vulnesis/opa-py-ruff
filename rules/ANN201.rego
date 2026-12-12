@@ -6,6 +6,8 @@ package vulnetix.rules.ruff_ann201
 
 import rego.v1
 
+import data.vulnetix.ruff.helpers
+
 metadata := {
 	"id": "RUFF-ANN201",
 	"name": "missing return type undocumented public function",
@@ -31,19 +33,53 @@ metadata := {
 _is_py(path) if endswith(path, ".py")
 _is_py(path) if endswith(path, ".pyw")
 
+# Signatures and their enclosing class come from helpers.defs, which reads
+# them from text. Where the scope matters only module-level functions and
+# methods directly in a module-level class are classified; other defs are
+# skipped rather than guessed.
+
 findings contains finding if {
-	some path in object.keys(input.file_contents)
+	some path, content in input.file_contents
 	_is_py(path)
-	lines := split(input.file_contents[path], "\n")
-	some i, line in lines
-	regex.match(`def\s+\w+\s*\([^)]*\)\s*`, line)
+	regex.match(`(?m)^[ \t]*(async[ \t]+)?def[ \t]`, content)
+	lines := split(content, "\n")
+	some d in helpers.defs(path, lines)
+	not d.arrow
+	not d.static
+	not d.classmethod
+	not d.setter
+	_public_shape(d)
+	not startswith(d.name, "_")
+	not helpers.private_module(path)
+	_exported(d, content)
 	finding := {
 		"rule_id": metadata.id,
-		"message": "Missing return type annotation for public function",
+		"message": sprintf("Missing return type annotation for public function `%s`", [d.name]),
 		"artifact_uri": path,
 		"severity": metadata.severity,
 		"level": metadata.level,
-		"start_line": i + 1,
-		"snippet": line,
+		"start_line": d.line + 1,
+		"snippet": d.text,
 	}
+}
+
+_public_shape(d) if d.top
+
+_public_shape(d) if {
+	d.class != ""
+	not startswith(d.class, "_")
+}
+
+# A module that defines __all__ makes every module-level name it does not
+# list private. The listed names are string literals, so a name counts as
+# exported when the file quotes it somewhere.
+_owner(d) := d.name if d.top
+
+_owner(d) := d.class if d.class != ""
+
+_exported(d, content) if not regex.match(`(?m)^__all__\s*(:[^=]*)?[+]?=`, content)
+
+_exported(d, content) if {
+	regex.match(`(?m)^__all__\s*(:[^=]*)?[+]?=`, content)
+	regex.match(sprintf(`["']%s["']`, [_owner(d)]), content)
 }

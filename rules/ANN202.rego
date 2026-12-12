@@ -6,6 +6,8 @@ package vulnetix.rules.ruff_ann202
 
 import rego.v1
 
+import data.vulnetix.ruff.helpers
+
 metadata := {
 	"id": "RUFF-ANN202",
 	"name": "missing return type private function",
@@ -31,19 +33,53 @@ metadata := {
 _is_py(path) if endswith(path, ".py")
 _is_py(path) if endswith(path, ".pyw")
 
+# Signatures and their enclosing class come from helpers.defs, which reads
+# them from text. Where the scope matters only module-level functions and
+# methods directly in a module-level class are classified; other defs are
+# skipped rather than guessed.
+
 findings contains finding if {
-	some path in object.keys(input.file_contents)
+	some path, content in input.file_contents
 	_is_py(path)
-	lines := split(input.file_contents[path], "\n")
-	some i, line in lines
-	regex.match(`def\s+_\w+\s*\([^)]*\)\s*`, line)
+	regex.match(`(?m)^[ \t]*(async[ \t]+)?def[ \t]`, content)
+	lines := split(content, "\n")
+	some d in helpers.defs(path, lines)
+	not d.arrow
+	not d.static
+	not d.classmethod
+	_shape(d)
+	not _method_dunder(d)
+	_private(d, path)
 	finding := {
 		"rule_id": metadata.id,
-		"message": "Missing return type annotation for private function",
+		"message": sprintf("Missing return type annotation for private function `%s`", [d.name]),
 		"artifact_uri": path,
 		"severity": metadata.severity,
 		"level": metadata.level,
-		"start_line": i + 1,
-		"snippet": line,
+		"start_line": d.line + 1,
+		"snippet": d.text,
 	}
 }
+
+_shape(d) if d.top
+
+_shape(d) if d.class != ""
+
+_method_dunder(d) if {
+	d.class != ""
+	helpers.dunder(d.name)
+}
+
+_private(d, _) if startswith(d.name, "_")
+
+_private(d, _) if {
+	d.class != ""
+	startswith(d.class, "_")
+}
+
+_private(d, _) if {
+	d.class != ""
+	d.setter
+}
+
+_private(_, path) if helpers.private_stem(path)

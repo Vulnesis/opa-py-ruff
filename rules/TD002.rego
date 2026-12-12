@@ -20,7 +20,7 @@ metadata := {
 	"attack_technique": [],
 	"cvssv4": "",
 	"cwss": "",
-	"tags": ["python", "ruff", "flake8-todos", "td"],
+	"tags": ["python", "ruff", "flake8-todos", "td", "comments"],
 	"ruff_code": "TD002",
 	"ruff_linter": "flake8-todos",
 	"ruff_name": "missing-todo-author",
@@ -32,11 +32,12 @@ _is_py(path) if endswith(path, ".py")
 _is_py(path) if endswith(path, ".pyw")
 
 findings contains finding if {
-	some path in object.keys(input.file_contents)
+	some path, content in input.file_contents
 	_is_py(path)
-	lines := split(input.file_contents[path], "\n")
+	regex.match(`(?m)#\s*TODO(\s|:|$)`, content)
+	lines := split(content, "\n")
 	some i, line in lines
-	regex.match(`#\s*TODO\b`, line)
+	regex.match(`#\s*TODO(\s|:|$)`, line)
 	finding := {
 		"rule_id": metadata.id,
 		"message": "Missing author in TODO",

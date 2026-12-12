@@ -6,6 +6,8 @@ package vulnetix.rules.ruff_up011
 
 import rego.v1
 
+import data.vulnetix.ruff.helpers
+
 metadata := {
 	"id": "RUFF-UP011",
 	"name": "lru cache without parameters",
@@ -31,12 +33,19 @@ metadata := {
 _is_py(path) if endswith(path, ".py")
 _is_py(path) if endswith(path, ".pyw")
 
+# The pattern is matched against code only: string contents are emptied,
+# comments dropped, and lines inside triple-quoted strings skipped.
+
 findings contains finding if {
-	some path in object.keys(input.file_contents)
+	some path, content in input.file_contents
 	_is_py(path)
-	lines := split(input.file_contents[path], "\n")
+	regex.match(`(?m)@(functools\.)?lru_cache\s*\(\s*\)`, content)
+	lines := split(content, "\n")
+	masked := helpers.string_lines(lines)
 	some i, line in lines
-	regex.match(`\bfunctools\.lru_cache\s*\(\s*\)`, line)
+	regex.match(`@(functools\.)?lru_cache\s*\(\s*\)`, line)
+	not i in masked
+	regex.match(`@(functools\.)?lru_cache\s*\(\s*\)`, helpers.code(line))
 	finding := {
 		"rule_id": metadata.id,
 		"message": "Unnecessary functools.lru_cache parameters",

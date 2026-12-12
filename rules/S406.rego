@@ -6,6 +6,8 @@ package vulnetix.rules.ruff_s406
 
 import rego.v1
 
+import data.vulnetix.ruff.helpers
+
 metadata := {
 	"id": "RUFF-S406",
 	"name": "suspicious xml sax import",
@@ -31,12 +33,19 @@ metadata := {
 _is_py(path) if endswith(path, ".py")
 _is_py(path) if endswith(path, ".pyw")
 
+# The pattern is matched against code only: string contents are emptied,
+# comments dropped, and lines inside triple-quoted strings skipped.
+
 findings contains finding if {
-	some path in object.keys(input.file_contents)
+	some path, content in input.file_contents
 	_is_py(path)
-	lines := split(input.file_contents[path], "\n")
+	regex.match(`(?m)^\s*(import\s+xml\.sax\s*($|,|as\b)|from\s+xml\.sax\s+import\b|from\s+xml\s+import\s+.*\bsax\b)`, content)
+	lines := split(content, "\n")
+	masked := helpers.string_lines(lines)
 	some i, line in lines
-	regex.match(`^import\s+xml\b|^from\s+xml\b`, line)
+	regex.match(`^\s*(import\s+xml\.sax\s*($|,|as\b)|from\s+xml\.sax\s+import\b|from\s+xml\s+import\s+.*\bsax\b)`, line)
+	not i in masked
+	regex.match(`^\s*(import\s+xml\.sax\s*($|,|as\b)|from\s+xml\.sax\s+import\b|from\s+xml\s+import\s+.*\bsax\b)`, helpers.code(line))
 	finding := {
 		"rule_id": metadata.id,
 		"message": "xml module is vulnerable to XML attacks",

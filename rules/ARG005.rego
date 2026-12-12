@@ -28,22 +28,9 @@ metadata := {
 	"ruff_fix": "None",
 }
 
-_is_py(path) if endswith(path, ".py")
-_is_py(path) if endswith(path, ".pyw")
-
-findings contains finding if {
-	some path in object.keys(input.file_contents)
-	_is_py(path)
-	lines := split(input.file_contents[path], "\n")
-	some i, line in lines
-	regex.match(`def\s+__\w+__\s*\([^)]+\)`, line)
-	finding := {
-		"rule_id": metadata.id,
-		"message": "Unused lambda argument",
-		"artifact_uri": path,
-		"severity": metadata.severity,
-		"level": metadata.level,
-		"start_line": i + 1,
-		"snippet": line,
-	}
-}
+# RETIRED: a line pattern cannot implement this rule without reporting
+# code that ruff does not flag.
+# Needs name bindings and scopes (what is defined, used or reassigned
+# where), which a line pattern cannot see.
+# Run ruff itself for this check.
+findings := set()

@@ -28,22 +28,9 @@ metadata := {
 	"ruff_fix": "None",
 }
 
-_is_py(path) if endswith(path, ".py")
-_is_py(path) if endswith(path, ".pyw")
-
-findings contains finding if {
-	some path in object.keys(input.file_contents)
-	_is_py(path)
-	lines := split(input.file_contents[path], "\n")
-	some i, line in lines
-	regex.match(`sys\.version_info\s*[<>]=?\s*\(`, line)
-	finding := {
-		"rule_id": metadata.id,
-		"message": "Use >= or < for version comparison in stubs",
-		"artifact_uri": path,
-		"severity": metadata.severity,
-		"level": metadata.level,
-		"start_line": i + 1,
-		"snippet": line,
-	}
-}
+# RETIRED: a line pattern cannot implement this rule without reporting
+# code that ruff does not flag.
+# Applies to .pyi stub files, which this pack does not scan, or to typing
+# constructs it cannot read from text.
+# Run ruff itself for this check.
+findings := set()

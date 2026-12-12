@@ -6,6 +6,8 @@ package vulnetix.rules.ruff_g010
 
 import rego.v1
 
+import data.vulnetix.ruff.helpers
+
 metadata := {
 	"id": "RUFF-G010",
 	"name": "logging warn",
@@ -31,12 +33,19 @@ metadata := {
 _is_py(path) if endswith(path, ".py")
 _is_py(path) if endswith(path, ".pyw")
 
+# The pattern is matched against code only: string contents are emptied,
+# comments dropped, and lines inside triple-quoted strings skipped.
+
 findings contains finding if {
-	some path in object.keys(input.file_contents)
+	some path, content in input.file_contents
 	_is_py(path)
-	lines := split(input.file_contents[path], "\n")
+	regex.match(`(?m)\b(logging|logger|log|LOGGER|LOG)\.warn\s*\(`, content)
+	lines := split(content, "\n")
+	masked := helpers.string_lines(lines)
 	some i, line in lines
-	regex.match(`\blogging\.warn\b`, line)
+	regex.match(`\b(logging|logger|log|LOGGER|LOG)\.warn\s*\(`, line)
+	not i in masked
+	regex.match(`\b(logging|logger|log|LOGGER|LOG)\.warn\s*\(`, helpers.code(line))
 	finding := {
 		"rule_id": metadata.id,
 		"message": "logging.warn is deprecated, use logging.warning",

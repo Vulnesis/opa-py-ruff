@@ -1,0 +1,38 @@
+version: "1"
+suppressions:
+  - uuid: 152d8b69-751c-489f-afad-9dc37488cc18
+    rule_id: LICENSE:copyleft-in-production:github-actions:vulnesis/cli/secrets@v0.2.5
+    category: license
+    type: risk_accepted
+    reason: Vulnesis/cli is our own AGPL CLI, run as a CI action against this repo; it is not linked into or distributed with what this repo ships
+    repository_full_name: Vulnesis/opa-py-ruff
+    created_at: 1797129433
+    is_active: true
+    origin: cli
+  - uuid: 33fd935b-f6e1-44cd-8111-b342810486b1
+    rule_id: LICENSE:copyleft-in-production:github-actions:vulnesis/cli/gha-upload@v0.2.5
+    category: license
+    type: risk_accepted
+    reason: Vulnesis/cli is our own AGPL CLI, run as a CI action against this repo; it is not linked into or distributed with what this repo ships
+    repository_full_name: Vulnesis/opa-py-ruff
+    created_at: 1797129493
+    is_active: true
+    origin: cli
+  - uuid: dd9002a9-63b1-49ec-b77d-e225b9be70de
+    rule_id: LICENSE:copyleft-in-production:github-actions:vulnesis/cli/gha-workflows@v0.2.5
+    category: license
+    type: risk_accepted
+    reason: Vulnesis/cli is our own AGPL CLI, run as a CI action against this repo; it is not linked into or distributed with what this repo ships
+    repository_full_name: Vulnesis/opa-py-ruff
+    created_at: 1797129493
+    is_active: true
+    origin: cli
+  - uuid: abb8e7be-0547-4c0c-a870-ed185843683e
+    rule_id: LICENSE:copyleft-in-production:github-actions:vulnesis/cli/license@v0.2.5
+    category: license
+    type: risk_accepted
+    reason: Vulnesis/cli is our own AGPL CLI, run as a CI action against this repo; it is not linked into or distributed with what this repo ships
+    repository_full_name: Vulnesis/opa-py-ruff
+    created_at: 1797129494
+    is_active: true
+    origin: cli
